@@ -6,7 +6,7 @@ Shared AWS infrastructure for the Lumen project, managed with Terraform.
 
 | Folder | What it manages | State key |
 |---|---|---|
-| `bootstrap/` | The S3 bucket that stores Terraform state for every Lumen stack | `bootstrap/terraform.tfstate` |
+| `bootstrap/` | Remote state bucket + GitHub Actions OIDC provider and CI roles | `bootstrap/terraform.tfstate` |
 
 Each stack is a separate Terraform root with its own state file in the same bucket.
 
@@ -21,7 +21,7 @@ Each stack is a separate Terraform root with its own state file in the same buck
 
 - Bucket: `lumen-tfstate-<ACCOUNT_ID>`
 - Locking: S3-native lock file (`use_lockfile = true`); no DynamoDB table
-- Bucket settings: versioning on, SSE-S3 encryption, all public access blocked, TLS-only bucket policy, old state versions expire after 90 days
+- Bucket settings: versioning on, SSE-S3 encryption, BucketOwnerEnforced, all public access blocked, TLS-only bucket policy, old state versions expire after 90 days
 - The bucket has `prevent_destroy` set, so Terraform refuses to delete it
 
 A new stack uses the same bucket with its own key:
@@ -37,6 +37,20 @@ terraform {
   }
 }
 ```
+
+## CI (GitHub Actions OIDC)
+
+Bootstrap also creates an IAM OIDC provider for `token.actions.githubusercontent.com` and two roles for `lumos-inc/lumen-infra`:
+
+| Role | Who can assume it | Access |
+|---|---|---|
+| `lumen-infra-ci-plan` | Pull requests | `ReadOnlyAccess` + write `*.tflock` in the state bucket |
+| `lumen-infra-ci-apply` | Pushes to `main` | `AdministratorAccess` |
+
+Outputs after apply:
+
+- `state_bucket` — S3 bucket name
+- `ci_role_arns` — map of `plan` / `apply` role ARNs (use these in workflow `role-to-assume`)
 
 ## Working locally
 
@@ -58,7 +72,7 @@ Always apply a saved plan so what runs is exactly what was reviewed.
 
 - Do not edit Terraform-managed resources in the AWS console; use the console to inspect only.
 - Commit `.terraform.lock.hcl`. Never commit `.terraform/`, `*.tfstate`, or plan files.
-- No credentials in code or tfvars. Authentication comes from the environment.
+- No credentials in code or tfvars. Authentication comes from the environment (local) or OIDC (CI).
 
 ## How the bootstrap stack was created
 

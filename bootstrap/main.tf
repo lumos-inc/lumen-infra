@@ -1,7 +1,11 @@
 data "aws_caller_identity" "current" {}
 
+locals {
+  state_bucket_name = "lumen-tfstate-${data.aws_caller_identity.current.account_id}"
+}
+
 resource "aws_s3_bucket" "tfstate" {
-  bucket = "lumen-tfstate-${data.aws_caller_identity.current.account_id}"
+  bucket = local.state_bucket_name
 
   lifecycle {
     prevent_destroy = true
@@ -32,6 +36,14 @@ resource "aws_s3_bucket_public_access_block" "tfstate" {
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_ownership_controls" "tfstate" {
+  bucket = aws_s3_bucket.tfstate.id
+
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "tfstate" {
@@ -75,5 +87,8 @@ resource "aws_s3_bucket_policy" "tfstate" {
   bucket = aws_s3_bucket.tfstate.id
   policy = data.aws_iam_policy_document.tls_only.json
 
-  depends_on = [aws_s3_bucket_public_access_block.tfstate]
+  depends_on = [
+    aws_s3_bucket_public_access_block.tfstate,
+    aws_s3_bucket_ownership_controls.tfstate,
+  ]
 }
