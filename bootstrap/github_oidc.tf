@@ -1,5 +1,5 @@
 locals {
-  github_repo = "lumos-inc/lumen-infra"
+  github_repo = "lumos-inc@356210201/lumen-infra@1511353784"
 
   ci_subjects = {
     plan  = "repo:${local.github_repo}:pull_request"
