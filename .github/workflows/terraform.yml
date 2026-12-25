@@ -2,9 +2,6 @@ name: terraform
 
 on:
   pull_request:
-    paths:
-      - "bootstrap/**"
-      - ".github/workflows/terraform.yml"
   push:
     branches: [main]
     paths:
@@ -46,7 +43,7 @@ jobs:
 
       - run: terraform init -input=false
       - run: terraform validate
-      - run: terraform plan -input=false -no-color
+      - run: terraform plan -input=false
 
   apply:
     if: github.event_name == 'push'
