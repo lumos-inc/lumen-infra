@@ -40,7 +40,9 @@ terraform {
 
 ## CI (GitHub Actions OIDC)
 
-Bootstrap also creates an IAM OIDC provider for `token.actions.githubusercontent.com` and two roles for `lumos-inc/lumen-infra`:
+Bootstrap also creates an IAM OIDC provider for `token.actions.githubusercontent.com` and two roles for `lumos-inc/lumen-infra`.
+
+This repo has GitHub OIDC **immutable subjects** enabled (`use_immutable_subject`), so IAM trust conditions must use the `org@id/repo@id` form (see `sub_claim_prefix` from `gh api repos/.../actions/oidc/customization/sub`), not `org/repo`.
 
 | Role | Who can assume it | Access |
 |---|---|---|
