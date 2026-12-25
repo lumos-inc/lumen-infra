@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "bootstrap/**"
+      - "platform/**"
       - ".github/workflows/terraform.yml"
 
 permissions:
@@ -20,9 +21,6 @@ env:
   AWS_REGION: us-east-1
   TF_IN_AUTOMATION: "true"
 
-defaults:
-  run:
-    working-directory: bootstrap
 
 jobs:
   plan:
@@ -41,9 +39,15 @@ jobs:
           role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - run: terraform init -input=false
-      - run: terraform validate
-      - run: terraform plan -input=false
+      - name: Plan all stacks
+        run: |
+          for stack in bootstrap platform; do
+            echo "::group::plan $stack"
+            terraform -chdir=$stack init -input=false
+            terraform -chdir=$stack validate
+            terraform -chdir=$stack plan -input=false
+            echo "::endgroup::"
+          done
 
   apply:
     if: github.event_name == 'push'
@@ -58,6 +62,12 @@ jobs:
           role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - run: terraform init -input=false
-      - run: terraform plan -input=false -no-color -out=tfplan
-      - run: terraform apply -input=false tfplan
+      - name: Apply all stacks
+        run: |
+          for stack in bootstrap platform; do
+            echo "::group::apply $stack"
+            terraform -chdir=$stack init -input=false
+            terraform -chdir=$stack plan -input=false -out=tfplan
+            terraform -chdir=$stack apply -input=false tfplan
+            echo "::endgroup::"
+          done
