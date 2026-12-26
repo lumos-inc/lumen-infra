@@ -4,7 +4,7 @@ locals {
   validate_file_ecr  = "lumen/validate-file"
 
   validate_file_ci = {
-    stable = "repo:${local.validate_file_repo}:ref:refs/heads/main"
+    stable = "repo:${local.validate_file_repo}:ref:refs/tags/v*"
     pr     = "repo:${local.validate_file_repo}:pull_request"
   }
 }
@@ -32,7 +32,7 @@ data "aws_iam_policy_document" "validate_file_ci_trust" {
     }
 
     condition {
-      test     = "StringEquals"
+      test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
       values   = [each.value]
     }
