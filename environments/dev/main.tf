@@ -10,6 +10,6 @@ module "validate_file" {
 
   tags = {
     environment = var.environment
-    lab         = "1.1-02"
+    lab         = "1.1-01"
   }
 }
