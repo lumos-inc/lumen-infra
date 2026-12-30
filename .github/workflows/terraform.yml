@@ -6,7 +6,9 @@ on:
     branches: [main]
     paths:
       - "bootstrap/**"
-      - "platform/**"
+      - "shared/**"
+      - "environments/**"
+      - "modules/**"
       - ".github/workflows/terraform.yml"
 
 permissions:
@@ -41,7 +43,7 @@ jobs:
 
       - name: Plan all stacks
         run: |
-          for stack in bootstrap platform; do
+          for stack in bootstrap shared environments/dev; do
             echo "::group::plan $stack"
             terraform -chdir=$stack init -input=false
             terraform -chdir=$stack validate
@@ -64,7 +66,7 @@ jobs:
 
       - name: Apply all stacks
         run: |
-          for stack in bootstrap platform; do
+          for stack in bootstrap shared environments/dev; do
             echo "::group::apply $stack"
             terraform -chdir=$stack init -input=false
             terraform -chdir=$stack plan -input=false -out=tfplan

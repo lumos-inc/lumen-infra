@@ -39,6 +39,28 @@ data "aws_iam_policy_document" "validate_file_ci_trust" {
   }
 }
 
+data "aws_iam_policy_document" "validate_file_deploy" {
+  statement {
+    sid = "DeployThisFunctionOnly"
+    actions = [
+      "lambda:UpdateFunctionCode",
+      "lambda:GetFunction",
+      "lambda:GetFunctionConfiguration"
+    ]
+    resources = [
+      "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:lumen-validate-file-dev",
+    ]
+  }
+}
+
+data "aws_caller_identity" "current" {}
+
+resource "aws_iam_role_policy" "validate_file_deploy" {
+  name   = "lambda-deploy"
+  role   = aws_iam_role.validate_file_ci["stable"].id
+  policy = data.aws_iam_policy_document.validate_file_deploy.json
+}
+
 resource "aws_iam_role" "validate_file_ci" {
   for_each = local.validate_file_ci
 
