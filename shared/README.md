@@ -1,8 +1,8 @@
-# platform
+# shared
 
-Shared platform stack: account-wide AWS services reused by Lumen apps. Apply `bootstrap` first so remote state and the GitHub OIDC provider exist.
+Shared stack: account-wide AWS services reused by Lumen apps. Apply `bootstrap` first so remote state and the GitHub OIDC provider exist.
 
-**State key:** `platform/terraform.tfstate`
+**State key:** `platform/terraform.tfstate` (kept from when this folder was named `platform/`; do not change it, or Terraform will look for a new, empty state)
 
 ## What it manages
 
@@ -51,7 +51,7 @@ That creates both `/stable` and `/pr` repos automatically.
 
 ```bash
 export AWS_PROFILE=lumen
-cd platform
+cd shared
 terraform init
 terraform plan -out=tfplan
 terraform apply tfplan

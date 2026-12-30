@@ -2,18 +2,20 @@
 
 Shared AWS infrastructure for the Lumen project, managed with Terraform.
 
-Stack-specific docs live next to the code: [`bootstrap/README.md`](bootstrap/README.md), [`platform/README.md`](platform/README.md).
+Stack-specific docs live next to the code: [`bootstrap/README.md`](bootstrap/README.md), [`shared/README.md`](shared/README.md), [`modules/lambda-image/README.md`](modules/lambda-image/README.md).
 
-## Stacks
+## Layout
 
 | Folder | What it manages | State key |
 |---|---|---|
 | [`bootstrap/`](bootstrap/) | Remote state bucket + GitHub Actions OIDC provider and CI roles | `bootstrap/terraform.tfstate` |
-| [`platform/`](platform/) | Shared platform resources (ECR repositories) | `platform/terraform.tfstate` |
+| [`shared/`](shared/) | Account-wide resources: ECR repositories and service CI roles | `platform/terraform.tfstate` (the folder's old name; do not change) |
+| [`environments/dev/`](environments/dev/) | Dev environment: the `lumen-validate-file-dev` Lambda function | `environments/dev/terraform.tfstate` |
+| [`modules/lambda-image/`](modules/lambda-image/) | Reusable module for container-image Lambda functions | none (not a root) |
 
-Each stack is a separate Terraform root with its own state file in the same bucket. Apply `bootstrap` before other stacks so remote state and CI roles exist.
+Each stack (every folder except `modules/`) is a separate Terraform root with its own state file in the same bucket. Apply `bootstrap` first so remote state and CI roles exist, then `shared`, then `environments/dev`, which uses the ECR repositories from `shared`.
 
-Keep foundation concerns in `bootstrap/`, shared reusable AWS services in `platform/`, and introduce a new root only when a domain needs its own lifecycle or blast radius. Document each stack in that folder’s `README.md`.
+Keep foundation concerns in `bootstrap/`, shared reusable AWS services in `shared/`, per-environment resources in `environments/<environment>/`, and introduce a new root only when a domain needs its own lifecycle or blast radius. Document each stack in that folder’s `README.md`.
 
 ## Conventions
 
@@ -43,7 +45,7 @@ terraform {
 
 ## CI
 
-The workflow (`.github/workflows/terraform.yml`) plans both stacks on PRs and applies both on push to `main`, using OIDC roles from bootstrap (`AWS_PLAN_ROLE_ARN` / `AWS_APPLY_ROLE_ARN`). Details: [`bootstrap/README.md`](bootstrap/README.md).
+The workflow (`.github/workflows/terraform.yml`) plans all stacks on PRs and applies them in order on push to `main`, using OIDC roles from bootstrap (`AWS_PLAN_ROLE_ARN` / `AWS_APPLY_ROLE_ARN`). Details: [`bootstrap/README.md`](bootstrap/README.md).
 
 ## Working locally
 
@@ -52,14 +54,13 @@ Prerequisites: Terraform 1.11+, AWS CLI, and an AWS profile for an IAM admin use
 ```bash
 export AWS_PROFILE=lumen
 
-for stack in bootstrap platform; do
-  cd "$stack"
-  terraform init
-  terraform fmt -recursive
-  terraform validate
-  terraform plan -out=tfplan
-  terraform apply tfplan
-  cd ..
+terraform fmt -recursive
+
+for stack in bootstrap shared environments/dev; do
+  terraform -chdir="$stack" init
+  terraform -chdir="$stack" validate
+  terraform -chdir="$stack" plan -out=tfplan
+  terraform -chdir="$stack" apply tfplan
 done
 ```
 
